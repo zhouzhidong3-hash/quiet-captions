@@ -6,27 +6,33 @@
 
 ## 安装为命令行工具
 
-在新的 Python 3.12 或更高版本虚拟环境中运行。安装后可在任意目录调用命令。已解压源码时也可在项目根目录运行 python -m pip install .。下文的脚本示例在源码目录中执行。 安装不包含模型或 FFmpeg。
+在新的 Python 3.12 或更高版本虚拟环境中运行。安装后可在任意目录调用命令。已解压源码时也可在项目根目录运行 python -m pip install .。下文使用安装后的命令。 安装不包含模型或 FFmpeg。
 
-    python -m pip install "https://github.com/zhouzhidong3-hash/quiet-captions/archive/refs/tags/v0.3.0.zip"
+    python -m pip install "https://github.com/zhouzhidong3-hash/quiet-captions/archive/refs/tags/v0.4.0.zip"
+    quiet-models --help
     quiet-captions --help
     quiet-proofread --help
 
-## 安装
+## 首次生成字幕
 
-建议使用独立 Python 3.12 环境。在项目目录运行以下命令。
+下载前请核对[上游模型信息](https://k2-fsa.github.io/sherpa/onnx/sense-voice/pretrained.html)和使用许可。准备一个尚不存在的目录名 model。只有 fetch 会联网，从上游 GitHub 下载约 164 MB 的 SenseVoice int8 和 Silero VAD。安装期间建议预留 450 MB 空间。仓库不含模型或录音。
 
-    python -m pip install numpy sherpa-onnx
+    quiet-models fetch model
+    quiet-models check model
+    quiet-captions --model model --vad model/silero_vad.onnx --out first-run clip.wav
 
-按[上游模型说明](https://k2-fsa.github.io/sherpa/onnx/sense-voice/pretrained.html)取得 2024-07-17 版 SenseVoice int8 和 silero_vad.onnx。将 model.int8.onnx 和 tokens.txt 放入 model 子目录，silero_vad.onnx 与 captions.py 放在一起。模型与录音未打包，请核对上游许可。
+将 clip.wav 换成自己的音频，生成的字幕在 first-run/clip.srt。单声道 16 kHz PCM16 WAV 可直接处理。其他格式需安装 FFmpeg 并加入 PATH，也可以用 --ffmpeg 指定可执行文件，或安装 imageio-ffmpeg。
 
-单声道 16 kHz PCM16 WAV 可以直接处理。其他格式需安装 FFmpeg 并加入 PATH，也可以用 --ffmpeg 指定可执行文件，或安装 imageio-ffmpeg。
+离线安装时将[原始模型压缩包](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2)和 [silero_vad.onnx](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx) 放在 bundles 目录，用下面这条命令代替 fetch。
+
+    quiet-models install model --from-dir bundles
+
+程序先核对文件大小和 SHA-256，再提取指定文件，拒绝覆盖已有目录。校验失败可能是下载不完整或上游文件发生变化，请先核对来源。手动安装过模型的用户可以继续用 --model 和 --vad 指定原路径。直接使用源码时可把 quiet-models 换成 python model_setup.py。
 
 ## 使用
 
-    python captions.py --model model --vad silero_vad.onnx --out subs clip.mp4 talk.mp3
-    python captions.py --model model --vad silero_vad.onnx --out subs --resume clip.mp4 talk.mp3
-    python -m unittest -v
+    quiet-captions --model model --vad model/silero_vad.onnx --out subs clip.mp4 talk.mp3
+    quiet-captions --model model --vad model/silero_vad.onnx --out subs --resume clip.mp4 talk.mp3
 
 首次运行请使用新输出目录，输入文件主名不能重复。默认选第一条音轨，自动识别语言。可使用 --language 指定 zh、en、ja、ko 或 yue。单文件失败时继续处理其他文件，最终返回 1。参数错误返回 2。
 
@@ -36,19 +42,22 @@
 
 ## 手动校对，不重复跑识别
 
-    python proofread.py prepare subs/clip.json review.json
-    python proofread.py apply subs/clip.json review.json --out corrected
+    quiet-proofread prepare subs/clip.json review.json
+    quiet-proofread apply subs/clip.json review.json --out corrected
 
 两步之间只改 review.json 的 replacement 字段，填写完整的新台词，留空保留原文。应用时检查源文件摘要、序号、原文和时间，在新目录输出 SRT、WebVTT 和 JSON。保留原始时间轴，不覆盖已有目录。只需 Python 标准库。校对文件含原文，请勿公开。
 
 ## 用两个英语模型交叉检查
 
-把[英语 Zipformer Small 模型](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2)解压到当前目录。请核对[上游模型说明](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html)。两个模型使用相同录音和语音检测模型，输出到不同新目录。
+使用[英语 Zipformer Small 模型](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2)时请核对[上游模型说明](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html)。两个模型使用相同录音和语音检测模型，输出到不同新目录。
 
-    python captions.py --model model --language en --no-itn --vad silero_vad.onnx --out first clip.wav
-    python captions.py --backend zipformer-en --model sherpa-onnx-zipformer-small-en-2023-06-26 --vad silero_vad.onnx --out second clip.wav
-    python proofread.py prepare first/clip.json english-review.json --compare second/clip.json
-    python proofread.py apply first/clip.json english-review.json --out reviewed
+用以下命令下载英语模型和语音检测文件（约 113 MB）。离线时将英语原始压缩包和 VAD 放到 bundles 目录，把第一行替换为 `quiet-models install english --from-dir bundles --backend zipformer-en`。
+
+    quiet-models fetch english --backend zipformer-en
+    quiet-captions --model model --language en --no-itn --vad model/silero_vad.onnx --out first clip.wav
+    quiet-captions --backend zipformer-en --model english --vad english/silero_vad.onnx --out second clip.wav
+    quiet-proofread prepare first/clip.json english-review.json --compare second/clip.json
+    quiet-proofread apply first/clip.json english-review.json --out reviewed
 
 --no-itn 关闭 SenseVoice 的逆文本规范化，便于对照用英文单词写出的数字。英语专用模型读取 int8 编码器和连接器、普通解码器和 tokens.txt。不同模型或参数不能共用恢复目录。
 
