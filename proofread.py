@@ -8,7 +8,10 @@ import re
 import sys
 import unicodedata
 
-from media_io import export, stamp
+if __package__:
+    from .media_io import export, stamp
+else:
+    from media_io import export, stamp
 
 
 def load_source(path):

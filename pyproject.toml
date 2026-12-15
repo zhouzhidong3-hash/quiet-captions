@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quiet-captions"
+version = "0.3.0"
+description = "Transcribe local media and compare offline subtitle passes."
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+dependencies = ["numpy>=2.2,<3", "sherpa-onnx>=2.0.1,<2.1"]
+
+[project.urls]
+Repository = "https://github.com/zhouzhidong3-hash/quiet-captions"
+Issues = "https://github.com/zhouzhidong3-hash/quiet-captions/issues"
+
+[project.scripts]
+quiet-captions = "quiet_captions.captions:cli"
+quiet-proofread = "quiet_captions.proofread:main"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["captions.py", "media_io.py", "proofread.py"]
+
+[tool.hatch.build.targets.wheel.sources]
+"" = "quiet_captions"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["captions.py", "media_io.py", "proofread.py", "pyproject.toml", "LICENSE", "README.md", "README.zh-CN.md"]

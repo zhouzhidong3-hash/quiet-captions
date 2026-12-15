@@ -1,7 +1,10 @@
 """Offline speech-gated subtitles from local audio and video."""
 import argparse
 import sys
-from media_io import Cache, checkpoint, digest, export, normalized
+if __package__:
+    from .media_io import Cache, checkpoint, digest, export, normalized
+else:
+    from media_io import Cache, checkpoint, digest, export, normalized
 import wave
 from pathlib import Path
 
@@ -124,8 +127,12 @@ def main():
     return 1 if failures else 0
 
 
-if __name__ == "__main__":
+def cli():
     try:
-        raise SystemExit(main())
+        return main()
     except (OSError, ValueError) as exc:
         sys.exit(str(exc))
+
+
+if __name__ == "__main__":
+    raise SystemExit(cli())

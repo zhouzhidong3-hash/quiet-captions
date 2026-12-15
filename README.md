@@ -6,6 +6,14 @@
 
 Offline subtitles for local media. The tool detects speech before recognition and saves completed segments so a failed batch can resume. It runs on CPU and does not record a microphone. This is an early CLI release. [Test runs](../../actions/workflows/tests.yml)
 
+## Install the commands
+
+Use a fresh Python 3.12+ virtual environment. Once installed, the commands work outside the repository. From an extracted release, use python -m pip install . instead. Script examples below assume the source directory. Models and FFmpeg are separate.
+
+    python -m pip install "https://github.com/zhouzhidong3-hash/quiet-captions/archive/refs/tags/v0.3.0.zip"
+    quiet-captions --help
+    quiet-proofread --help
+
 ## Setup
 
 Use Python 3.12 in a clean environment. Install dependencies with the command below. FFmpeg is optional for mono 16 kHz PCM16 WAV. For other formats install FFmpeg on PATH, pass --ffmpeg PATH, or install imageio-ffmpeg.

@@ -4,6 +4,14 @@
 
 用 CPU 为本地音视频批量生成 SRT、WebVTT 和带毫秒时间的 JSON。识别前先检测语音。无需麦克风。这是早期命令行版本。
 
+## 安装为命令行工具
+
+在新的 Python 3.12 或更高版本虚拟环境中运行。安装后可在任意目录调用命令。已解压源码时也可在项目根目录运行 python -m pip install .。下文的脚本示例在源码目录中执行。 安装不包含模型或 FFmpeg。
+
+    python -m pip install "https://github.com/zhouzhidong3-hash/quiet-captions/archive/refs/tags/v0.3.0.zip"
+    quiet-captions --help
+    quiet-proofread --help
+
 ## 安装
 
 建议使用独立 Python 3.12 环境。在项目目录运行以下命令。
