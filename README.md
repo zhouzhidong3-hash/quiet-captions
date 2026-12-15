@@ -24,6 +24,26 @@ Use a new output directory and distinct input stems. The first audio stream is u
 
 Resume repeats decoding to PCM and voice detection. It skips recognition of previously saved segments for matching decoded audio, models, language and runtime version. If settings or a saved subtitle changed, use a fresh directory. Keep the private .quiet.sqlite checkpoint with the output. It contains transcripts and file stems. Use only trusted local files and checkpoints. Do not run simultaneous jobs on the same output.
 
+## Proofread without running recognition again
+
+    python proofread.py prepare subs/clip.json review.json
+    python proofread.py apply subs/clip.json review.json --out corrected
+
+Between commands, edit only the **replacement** fields in review.json. Type the complete corrected line. An empty field keeps the original. The second command creates new SRT, WebVTT and JSON files with the original cue times. It checks the source SHA-256, cue numbers, original text and timestamps. It refuses an existing output directory. Keep review files private. These commands use only Python's standard library.
+
+## Compare two English passes
+
+For an independent second opinion, extract the [small English Zipformer archive](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2) locally. See [upstream documentation](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) for model details. Use the same audio and VAD for both runs, with fresh output folders.
+
+    python captions.py --model model --language en --no-itn --vad silero_vad.onnx --out first clip.wav
+    python captions.py --backend zipformer-en --model sherpa-onnx-zipformer-small-en-2023-06-26 --vad silero_vad.onnx --out second clip.wav
+    python proofread.py prepare first/clip.json english-review.json --compare second/clip.json
+    python proofread.py apply first/clip.json english-review.json --out reviewed
+
+The optional --no-itn disables SenseVoice inverse text normalization. This helps compare spoken numbers to written-out references. The English-only backend uses the int8 encoder and joiner, standard decoder and tokens.txt. Do not mix checkpoints from different settings.
+
+Before applying, listen to the marked sections and fill in replacement for changes you want. For instance, if one pass says “blue train” and another says “blue rain”, use the audio to decide. No suggestion is automatically accepted. Comparison pairs exact start/end times, ignores punctuation and case, and lists unmatched primary cues without suggestions. Extra alternative cues are counted but never inserted. The differences list uses normalized tokens, so check both full lines for spelling and punctuation. Agreement does not guarantee accuracy.
+
 ## Limitations
 
 Normalization needs about 115 MB of temporary space per hour. Split very long media before the 4 GiB WAV limit. Timings are speech regions, not word alignment. Check cutoffs, low volume, overlapping voices, music and multilingual names manually. Tested on Windows with Python 3.12, sherpa-onnx 2.0.1 and FFmpeg 7.1. Sample tests are not accuracy estimates.

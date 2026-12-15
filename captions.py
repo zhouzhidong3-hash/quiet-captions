@@ -67,6 +67,15 @@ def transcribe(path, vad, engine, cache):
     return rows
 
 
+def engine_files(folder, backend):
+    if backend == "zipformer-en":
+        return dict(encoder=folder / "encoder-epoch-99-avg-1.int8.onnx",
+                    decoder=folder / "decoder-epoch-99-avg-1.onnx",
+                    joiner=folder / "joiner-epoch-99-avg-1.int8.onnx",
+                    tokens=folder / "tokens.txt")
+    return dict(model=folder / "model.int8.onnx", tokens=folder / "tokens.txt")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("audio", nargs="+", type=Path)
@@ -74,21 +83,32 @@ def main():
     p.add_argument("--vad", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--language", choices=["auto", "zh", "en", "ja", "ko", "yue"], default="auto")
+    p.add_argument("--backend", choices=["sensevoice", "zipformer-en"], default="sensevoice")
+    p.add_argument("--no-itn", action="store_true", help="Disable SenseVoice inverse text normalization")
     p.add_argument("--ffmpeg", type=Path, help="Local FFmpeg executable")
     p.add_argument("--resume", action="store_true", help="Reuse recognized speech in --out")
     args = p.parse_args()
-    model = args.model / "model.int8.onnx"
-    tokens = args.model / "tokens.txt"
-    if not all(x.is_file() for x in [model, tokens, args.vad, *args.audio]):
-        p.error("Missing model, tokens, VAD or audio")
+    if args.backend == "zipformer-en" and (args.language not in ("en", "auto") or args.no_itn):
+        p.error("zipformer-en accepts English only and does not support --no-itn")
+    files = engine_files(args.model, args.backend)
+    for path in [*files.values(), args.vad, *args.audio]:
+        if not path.is_file():
+            p.error(f"Missing input: {path.name}")
     if len({x.stem.casefold() for x in args.audio}) != len(args.audio):
         p.error("Output names collide")
     if args.out.exists() and not args.resume:
         p.error("Choose a new output directory")
-    engine = so.OfflineRecognizer.from_sense_voice(
-        model=str(model), tokens=str(tokens), language=args.language, num_threads=2, use_itn=True)
+    options = {k: str(v) for k, v in files.items()}
     settings = dict(version=1, language=args.language, runtime=so.__version__,
-                    model=digest(model), tokens=digest(tokens), vad=digest(args.vad))
+                    vad=digest(args.vad), **{k: digest(v) for k, v in files.items()})
+    if args.backend == "zipformer-en":
+        settings.update(language="en", backend="zipformer-en")
+        engine = so.OfflineRecognizer.from_transducer(**options, num_threads=2)
+    else:
+        if args.no_itn:
+            settings.update(no_itn=True)
+        engine = so.OfflineRecognizer.from_sense_voice(
+            **options, language=args.language, num_threads=2, use_itn=not args.no_itn)
     failures = 0
     with checkpoint(args.out, args.resume) as db:
         for path in args.audio:
