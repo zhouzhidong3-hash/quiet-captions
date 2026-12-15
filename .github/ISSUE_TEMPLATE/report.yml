@@ -1,0 +1,43 @@
+name: Report a caption or resume problem
+description: Describe a timing, recognition, conversion or checkpoint problem.
+body:
+- type: markdown
+  attributes:
+    value: '**Public report · 公开反馈**
+
+
+      Do not upload private audio, video, voices, transcripts, checkpoints, file paths or model weights.
+
+
+      中文或英文均可。请用合成示例，勿提交任何私人资料。'
+- type: dropdown
+  id: area
+  attributes:
+    label: Area / 问题类型
+    options:
+    - Timing or silence
+    - Recognition
+    - Conversion
+    - Resume or export
+    - Installation or other
+  validations:
+    required: true
+- type: input
+  id: environment
+  attributes:
+    label: Environment / 环境
+    description: Python, sherpa-onnx, model edition, FFmpeg, OS and Quiet Captions version
+- type: textarea
+  id: example
+  attributes:
+    label: Steps or minimal example / 复现步骤
+    description: Use a public model sample or a generated silent WAV. Include input format, duration, language option
+      and where in the clip the issue occurs.
+  validations:
+    required: true
+- type: textarea
+  id: observed
+  attributes:
+    label: Expected and actual results / 预期与实际结果
+  validations:
+    required: true

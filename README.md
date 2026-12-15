@@ -1,5 +1,7 @@
 # Quiet Captions
 
+[Report a problem](https://github.com/zhouzhidong3-hash/quiet-captions/issues/new?template=report.yml) · English or 中文. Do not upload private audio, video, voices, transcripts, checkpoints, file paths or model weights.
+
 [中文指南](README.zh-CN.md)
 
 Offline subtitles for local media. The tool detects speech before recognition and saves completed segments so a failed batch can resume. It runs on CPU and does not record a microphone. This is an early CLI release. [Test runs](../../actions/workflows/tests.yml)

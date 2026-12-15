@@ -1,5 +1,7 @@
 # Quiet Captions 本地字幕工具
 
+[用中文或英文反馈问题](https://github.com/zhouzhidong3-hash/quiet-captions/issues/new?template=report.yml)。反馈内容会公开，请使用合成示例，去掉私人文件、路径和账号信息。
+
 用 CPU 为本地音视频批量生成 SRT、WebVTT 和带毫秒时间的 JSON。识别前先检测语音。无需麦克风。这是早期命令行版本。
 
 ## 安装
