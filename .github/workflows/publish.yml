@@ -58,16 +58,16 @@ jobs:
         run: |
           python -m pip install build twine hatchling==1.33.0
           python - <<'PY'
-          import shutil, tomllib
+          import os, shutil, tomllib
           from pathlib import Path
-          target = Path("package-src")
+          target = Path(os.environ["RUNNER_TEMP"]) / "package-src"
           target.mkdir()
           files = tomllib.loads(Path("pyproject.toml").read_text())["tool"]["hatch"]["build"]["targets"]["sdist"]["only-include"]
           for name in files:
               assert Path(name).name == name and not Path(name).is_symlink()
               shutil.copyfile(name, target / name)
           PY
-          python -m build --no-isolation --outdir "$PWD/dist" package-src
+          python -m build --no-isolation --outdir "$PWD/dist" "$RUNNER_TEMP/package-src"
           python -m twine check --strict dist/*
           python - <<'PY'
           import os, tarfile, tomllib, zipfile
